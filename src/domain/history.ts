@@ -20,6 +20,17 @@ export interface KeyActionInput {
 }
 
 /**
+ * IME 変換中（macOS WKWebView の `keyCode === 229` / `Process` 含む）かを判定する。
+ */
+export function isImeComposingEvent(input: {
+  isComposing: boolean;
+  key: string;
+  keyCode?: number;
+}): boolean {
+  return input.isComposing || input.key === "Process" || input.keyCode === 229;
+}
+
+/**
  * キー入力とフォーカス状態から実行すべきアクションを決定する純粋関数。
  * - IME 変換中（isComposing === true）は Enter / Esc / ArrowUp / ArrowDown を発火させない。
  * - 検索入力欄にフォーカスがある間は p / Delete を通常文字入力として扱う。

@@ -3,8 +3,19 @@ import {
   computeIndexAfterDelete,
   computeNextIndex,
   formatEntryPreview,
+  isImeComposingEvent,
   resolveKeyAction,
 } from "./history";
+
+describe("isImeComposingEvent", () => {
+  it("isComposing / Process / keyCode 229 を IME 変換中として判定する", () => {
+    expect(isImeComposingEvent({ isComposing: true, key: "Enter", keyCode: 13 })).toBe(true);
+    expect(isImeComposingEvent({ isComposing: false, key: "Process", keyCode: 229 })).toBe(true);
+    expect(isImeComposingEvent({ isComposing: false, key: "Enter", keyCode: 229 })).toBe(true);
+    expect(isImeComposingEvent({ isComposing: false, key: "Enter", keyCode: 13 })).toBe(false);
+    expect(isImeComposingEvent({ isComposing: false, key: "Escape", keyCode: 27 })).toBe(false);
+  });
+});
 
 describe("resolveKeyAction", () => {
   it("IME 変換中は制御キーを発火させない", () => {

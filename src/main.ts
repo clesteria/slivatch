@@ -3,6 +3,7 @@ import {
   computeIndexAfterDelete,
   computeNextIndex,
   formatEntryPreview,
+  isImeComposingEvent,
   resolveKeyAction,
   type FocusZone,
 } from "./domain/history";
@@ -276,7 +277,7 @@ function handleGlobalKeyDown(event: KeyboardEvent): void {
   const focusZone = getCurrentFocusZone();
   const action = resolveKeyAction({
     key: event.key,
-    isComposing: event.isComposing,
+    isComposing: isImeComposingEvent(event),
     focusZone,
     hasSelection: selectedIndex >= 0 && selectedIndex < entries.length,
     listLength: entries.length,
