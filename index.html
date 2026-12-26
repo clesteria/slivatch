@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>クリップボード履歴</title>
+    <link rel="stylesheet" href="/src/styles.css" />
+  </head>
+  <body>
+    <main class="app-shell" aria-label="クリップボード履歴">
+      <div class="search-bar">
+        <input
+          id="search-input"
+          type="text"
+          class="search-input"
+          placeholder="履歴を検索..."
+          aria-label="履歴を検索"
+          aria-autocomplete="list"
+          aria-controls="history-list"
+          autocomplete="off"
+          autocapitalize="off"
+          spellcheck="false"
+        />
+      </div>
+      <div id="status-bar" class="status-bar" role="status" aria-live="polite"></div>
+      <ul
+        id="history-list"
+        class="history-list"
+        role="listbox"
+        aria-label="クリップボード履歴一覧"
+      ></ul>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
