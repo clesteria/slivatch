@@ -111,12 +111,14 @@ body {
 
 .pin-badge {
   flex-shrink: 0;
-  padding: 1px 6px;
+  width: 22px;
+  height: 22px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   border-radius: 4px;
   background-color: var(--pin-bg);
   color: var(--accent);
-  font-size: 11px;
-  line-height: 1.4;
 }
 
 .entry-text {

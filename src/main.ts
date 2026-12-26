@@ -93,6 +93,28 @@ function updateActiveDescendant(): void {
   }
 }
 
+function createPinIcon(): SVGSVGElement {
+  const svgNs = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(svgNs, "svg");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("width", "14");
+  svg.setAttribute("height", "14");
+  svg.setAttribute("fill", "none");
+  svg.setAttribute("stroke", "currentColor");
+  svg.setAttribute("stroke-width", "2");
+  svg.setAttribute("stroke-linecap", "round");
+  svg.setAttribute("stroke-linejoin", "round");
+  svg.setAttribute("aria-hidden", "true");
+
+  const path = document.createElementNS(svgNs, "path");
+  path.setAttribute(
+    "d",
+    "M12 17v5M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z",
+  );
+  svg.appendChild(path);
+  return svg;
+}
+
 function renderList(focusSelectedItem: boolean): void {
   historyList.textContent = "";
 
@@ -123,8 +145,10 @@ function renderList(focusSelectedItem: boolean): void {
     if (entry.is_pinned) {
       const pin = document.createElement("span");
       pin.className = "pin-badge";
-      pin.textContent = "ピン";
+      pin.setAttribute("role", "img");
       pin.setAttribute("aria-label", "ピン留め済み");
+      pin.title = "ピン留め済み";
+      pin.appendChild(createPinIcon());
       li.appendChild(pin);
     }
 
