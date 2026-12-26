@@ -122,6 +122,7 @@ pub fn show_main_window(app: &AppHandle) {
     if let Some(state) = app.try_state::<AppState>() {
         if let Ok(cfg) = state.config.lock() {
             if let Some(window) = app.get_webview_window("main") {
+                crate::adapter::configure_fullscreen_overlay(&window);
                 let _ = window.set_size(tauri::LogicalSize::new(
                     cfg.window_width as f64,
                     cfg.window_height as f64,

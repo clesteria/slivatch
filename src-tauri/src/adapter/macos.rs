@@ -1,6 +1,10 @@
 use super::{ClipboardBackend, Notifier};
-use objc2_app_kit::{NSPasteboard, NSPasteboardTypeString, NSWorkspace};
+use objc2_app_kit::{
+    NSPasteboard, NSPasteboardTypeString, NSPopUpMenuWindowLevel, NSWindow,
+    NSWindowCollectionBehavior, NSWorkspace,
+};
 use objc2_foundation::NSString;
+use std::ffi::c_void;
 use std::process::Command;
 
 /// macOS 向けの常時除外対象ペーストボードタイプ。
@@ -54,6 +58,23 @@ impl ClipboardBackend for MacosClipboardBackend {
         let app = workspace.frontmostApplication()?;
         let bundle_id = app.bundleIdentifier()?;
         Some(bundle_id.to_string())
+    }
+}
+
+/// macOS のネイティブフルスクリーン Space 上にもポップアップを表示できるようにする。
+/// `CanJoinAllSpaces` と `FullScreenAuxiliary` を付与し、ウィンドウレベルを前面化する。
+pub fn configure_fullscreen_overlay_nswindow(ns_window_ptr: *mut c_void) {
+    if ns_window_ptr.is_null() {
+        return;
+    }
+    unsafe {
+        let ns_window = &*(ns_window_ptr as *const NSWindow);
+        let behavior = ns_window.collectionBehavior()
+            | NSWindowCollectionBehavior::CanJoinAllSpaces
+            | NSWindowCollectionBehavior::FullScreenAuxiliary
+            | NSWindowCollectionBehavior::Stationary;
+        ns_window.setCollectionBehavior(behavior);
+        ns_window.setLevel(NSPopUpMenuWindowLevel);
     }
 }
 

@@ -247,6 +247,9 @@ pub fn run() {
             app.set_activation_policy(tauri::ActivationPolicy::Accessory);
 
             let handle = app.handle().clone();
+            if let Some(main_window) = handle.get_webview_window("main") {
+                crate::adapter::configure_fullscreen_overlay(&main_window);
+            }
             let state = handle.state::<AppState>();
             let initial_shortcut = state.config.lock().map(|c| c.shortcut.clone()).ok();
 
