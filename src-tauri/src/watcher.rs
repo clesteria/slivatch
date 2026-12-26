@@ -282,4 +282,25 @@ mod tests {
         assert!(!state.poll_once(&backend, &store, &excluded).expect("excluded"));
         assert!(store.list(None, 100).expect("list").is_empty());
     }
+
+    #[test]
+    fn skips_entries_exceeding_1mb_utf8_limit() {
+        let backend = FakeClipboard::with_token(Some(1), Some("init"));
+        let store = HistoryStore::open_in_memory().expect("open");
+        let mut state = PollState::default();
+        state.initialize(&backend);
+
+        // マルチバイト文字（3 バイト × 349,526 = 1,048,578 バイト > 1MB）
+        let oversized_utf8 = "あ".repeat(349_526);
+        assert!(oversized_utf8.len() > crate::core::filter::MAX_ENTRY_BYTES);
+        backend.set_copy(Some(2), &oversized_utf8);
+        assert!(!state.poll_once(&backend, &store, &[]).expect("oversized"));
+        assert!(store.list(None, 100).expect("list").is_empty());
+
+        // 上限ちょうど（1,048,576 バイト）は保存される
+        let exact = "a".repeat(crate::core::filter::MAX_ENTRY_BYTES);
+        backend.set_copy(Some(3), &exact);
+        assert!(state.poll_once(&backend, &store, &[]).expect("exact"));
+        assert_eq!(store.list(None, 100).expect("list").len(), 1);
+    }
 }
