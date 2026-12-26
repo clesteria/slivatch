@@ -3,7 +3,7 @@ use crate::core::paths::resolve_paths;
 use crate::core::store::{HistoryStore, DEFAULT_LIST_LIMIT, MAX_LIST_LIMIT};
 
 const USAGE: &str = "\
-使用方法: clip-history <コマンド> [オプション]
+使用方法: slivatch <コマンド> [オプション]
 
 引数なしで起動するとシステムトレイ常駐 GUI として起動する。
 

@@ -173,7 +173,7 @@ mod tests {
     #[test]
     fn creates_default_file_when_missing() {
         let dir = tempdir().expect("tempdir 作成成功");
-        let path = dir.path().join("clip-history/config.toml");
+        let path = dir.path().join("slivatch/config.toml");
 
         let result = load_or_create_config(&path, None);
         assert!(result.created_default);

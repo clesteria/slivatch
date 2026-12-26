@@ -3,8 +3,8 @@
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    if let Some(exit_code) = clip_history_lib::cli::try_run_cli(&args) {
+    if let Some(exit_code) = slivatch_lib::cli::try_run_cli(&args) {
         std::process::exit(exit_code);
     }
-    clip_history_lib::run();
+    slivatch_lib::run();
 }

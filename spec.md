@@ -28,12 +28,12 @@
 OS標準のディレクトリAPI（`dirs::config_dir()` 等）はmacOSで `~/Library/Application Support` を返すため使用せず、以下の優先順位でパスを解決する。
 
 1. **設定ディレクトリ**:
-   - 環境変数 `XDG_CONFIG_HOME` が設定されていれば `$XDG_CONFIG_HOME/clip-history/`
-   - 未設定の場合は `~/.config/clip-history/`（`~` は環境変数 `HOME` で解決）
+   - 環境変数 `XDG_CONFIG_HOME` が設定されていれば `$XDG_CONFIG_HOME/slivatch/`
+   - 未設定の場合は `~/.config/slivatch/`（`~` は環境変数 `HOME` で解決）
    - 設定ファイルパス: `<設定ディレクトリ>/config.toml`
 2. **データディレクトリ**:
-   - 環境変数 `XDG_DATA_HOME` が設定されていれば `$XDG_DATA_HOME/clip-history/`
-   - 未設定の場合は `~/.local/share/clip-history/`（`~` は環境変数 `HOME` で解決）
+   - 環境変数 `XDG_DATA_HOME` が設定されていれば `$XDG_DATA_HOME/slivatch/`
+   - 未設定の場合は `~/.local/share/slivatch/`（`~` は環境変数 `HOME` で解決）
    - データベースファイルパス: `<データディレクトリ>/history.db`
 
 ### `config.toml` のデフォルト構成

@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "clip-history",
+  "productName": "slivatch",
   "version": "0.1.0",
-  "identifier": "com.clesteria.clip-history",
+  "identifier": "com.clesteria.slivatch",
   "build": {
     "beforeDevCommand": "npm run dev",
     "devUrl": "http://localhost:1420",

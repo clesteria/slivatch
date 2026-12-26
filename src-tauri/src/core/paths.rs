@@ -1,7 +1,7 @@
 use std::env;
 use std::path::PathBuf;
 
-pub const APP_DIR_NAME: &str = "clip-history";
+pub const APP_DIR_NAME: &str = "slivatch";
 pub const CONFIG_FILE_NAME: &str = "config.toml";
 pub const DB_FILE_NAME: &str = "history.db";
 
@@ -75,18 +75,18 @@ mod tests {
             Some("/Users/tester"),
         )
         .expect("解決成功");
-        assert_eq!(paths.config_dir, PathBuf::from("/tmp/xdg-config/clip-history"));
-        assert_eq!(paths.config_file, PathBuf::from("/tmp/xdg-config/clip-history/config.toml"));
-        assert_eq!(paths.data_dir, PathBuf::from("/tmp/xdg-data/clip-history"));
-        assert_eq!(paths.db_file, PathBuf::from("/tmp/xdg-data/clip-history/history.db"));
+        assert_eq!(paths.config_dir, PathBuf::from("/tmp/xdg-config/slivatch"));
+        assert_eq!(paths.config_file, PathBuf::from("/tmp/xdg-config/slivatch/config.toml"));
+        assert_eq!(paths.data_dir, PathBuf::from("/tmp/xdg-data/slivatch"));
+        assert_eq!(paths.db_file, PathBuf::from("/tmp/xdg-data/slivatch/history.db"));
     }
 
     #[test]
     fn falls_back_to_home_when_xdg_unset_or_empty() {
         let paths = resolve_paths_from_env(None, Some("   "), Some("/Users/tester"))
             .expect("解決成功");
-        assert_eq!(paths.config_dir, PathBuf::from("/Users/tester/.config/clip-history"));
-        assert_eq!(paths.data_dir, PathBuf::from("/Users/tester/.local/share/clip-history"));
+        assert_eq!(paths.config_dir, PathBuf::from("/Users/tester/.config/slivatch"));
+        assert_eq!(paths.data_dir, PathBuf::from("/Users/tester/.local/share/slivatch"));
     }
 
     #[test]

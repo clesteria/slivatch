@@ -1,11 +1,11 @@
 [package]
-name = "clip-history"
+name = "slivatch"
 version = "0.1.0"
 description = "Cross-platform clipboard history manager"
 edition = "2021"
 
 [lib]
-name = "clip_history_lib"
+name = "slivatch_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]
