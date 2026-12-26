@@ -26,6 +26,7 @@ toml = "0.8"
 objc2 = "0.6"
 objc2-foundation = { version = "0.3", features = ["NSArray", "NSString", "NSObject"] }
 objc2-app-kit = { version = "0.3", features = ["NSPasteboard", "NSWorkspace", "NSRunningApplication", "NSWindow"] }
+tauri-nspanel = "2.1.1"
 
 [dev-dependencies]
 tempfile = "3"

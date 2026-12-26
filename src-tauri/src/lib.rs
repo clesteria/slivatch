@@ -221,7 +221,10 @@ pub fn run() {
         notifier,
     };
 
-    tauri::Builder::default()
+    let builder = tauri::Builder::default();
+    let builder = crate::adapter::init_overlay_plugin(builder);
+
+    builder
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
             show_main_window(app);
         }))

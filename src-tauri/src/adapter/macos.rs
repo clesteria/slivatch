@@ -1,11 +1,20 @@
 use super::{ClipboardBackend, Notifier};
-use objc2_app_kit::{
-    NSPasteboard, NSPasteboardTypeString, NSPopUpMenuWindowLevel, NSWindow,
-    NSWindowCollectionBehavior, NSWorkspace,
-};
+use objc2_app_kit::{NSPasteboard, NSPasteboardTypeString, NSWorkspace};
 use objc2_foundation::NSString;
-use std::ffi::c_void;
 use std::process::Command;
+use tauri::{AppHandle, WebviewWindow};
+use tauri_nspanel::{
+    tauri_panel, CollectionBehavior, ManagerExt, PanelLevel, StyleMask, WebviewWindowExt,
+};
+
+tauri_panel! {
+    panel!(ClipHistoryPanel {
+        config: {
+            can_become_key_window: true,
+            is_floating_panel: true
+        }
+    })
+}
 
 /// macOS 向けの常時除外対象ペーストボードタイプ。
 /// パスワードマネージャや自動生成テキストに付与される標準マーカー。
@@ -61,36 +70,62 @@ impl ClipboardBackend for MacosClipboardBackend {
     }
 }
 
-/// macOS のネイティブフルスクリーン Space 上にもポップアップを表示できるようにする。
-/// 既存の `MoveToActiveSpace` / `FullScreenPrimary` 等を残さず明示的に置き換える。
-/// `FullScreenAuxiliary` と `CanJoinAllSpaces` を付与し、メニューレベルの前面に配置する。
-pub fn configure_fullscreen_overlay_nswindow(ns_window_ptr: *mut c_void) {
-    if ns_window_ptr.is_null() {
-        return;
-    }
-    unsafe {
-        let ns_window = &*(ns_window_ptr as *const NSWindow);
-        let behavior = NSWindowCollectionBehavior::CanJoinAllSpaces
-            | NSWindowCollectionBehavior::FullScreenAuxiliary
-            | NSWindowCollectionBehavior::Stationary
-            | NSWindowCollectionBehavior::IgnoresCycle;
-        ns_window.setCollectionBehavior(behavior);
-        ns_window.setLevel(NSPopUpMenuWindowLevel);
-        ns_window.setHidesOnDeactivate(false);
-    }
+/// `tauri-nspanel` プラグインを登録する。
+pub fn init_overlay_plugin(builder: tauri::Builder<tauri::Wry>) -> tauri::Builder<tauri::Wry> {
+    builder.plugin(tauri_nspanel::init())
 }
 
-/// Space 切り替えを起こさずに現在アクティブな Space（フルスクリーン含む）上へ表示する。
-pub fn show_fullscreen_overlay_nswindow(ns_window_ptr: *mut c_void) {
-    if ns_window_ptr.is_null() {
+/// メインウィンドウを Spotlight 風の `NSPanel`（`NonactivatingPanel` + `FullScreenAuxiliary`）へ変換する。
+pub fn configure_fullscreen_overlay_window(window: &WebviewWindow) {
+    let panel = match window.to_panel::<ClipHistoryPanel>() {
+        Ok(p) => p,
+        Err(e) => {
+            eprintln!("NSPanel への変換に失敗: {e}");
+            return;
+        }
+    };
+
+    panel.set_level(PanelLevel::MainMenu.value());
+    panel.set_floating_panel(true);
+    panel.set_hides_on_deactivate(false);
+    panel.set_released_when_closed(false);
+    panel.set_collection_behavior(
+        CollectionBehavior::new()
+            .can_join_all_spaces()
+            .full_screen_auxiliary()
+            .stationary()
+            .ignores_cycle()
+            .value(),
+    );
+    let _ = panel.set_style_mask(StyleMask::empty().nonactivating_panel().value());
+}
+
+/// フルスクリーン Space 上を切り替えずにパネルを前面表示し、キーフォーカスを与える。
+pub fn show_fullscreen_overlay_window(app: &AppHandle, window: &WebviewWindow) {
+    if let Ok(panel) = app.get_webview_panel(window.label()) {
+        panel.show_and_make_key();
+        panel.order_front_regardless();
         return;
     }
-    configure_fullscreen_overlay_nswindow(ns_window_ptr);
-    unsafe {
-        let ns_window = &*(ns_window_ptr as *const NSWindow);
-        ns_window.orderFrontRegardless();
-        ns_window.makeKeyAndOrderFront(None);
+    let _ = window.show();
+    let _ = window.set_focus();
+}
+
+/// パネルを非表示にする。
+pub fn hide_fullscreen_overlay_window(app: &AppHandle, window: &WebviewWindow) {
+    if let Ok(panel) = app.get_webview_panel(window.label()) {
+        panel.hide();
+        return;
     }
+    let _ = window.hide();
+}
+
+/// パネルの現在の可視状態を返す。
+pub fn is_fullscreen_overlay_visible(app: &AppHandle, window: &WebviewWindow) -> bool {
+    if let Ok(panel) = app.get_webview_panel(window.label()) {
+        return panel.is_visible();
+    }
+    window.is_visible().unwrap_or(false)
 }
 
 /// macOS 向けの軽量通知アダプタ（`osascript` 経由）。

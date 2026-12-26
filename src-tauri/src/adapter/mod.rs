@@ -65,14 +65,24 @@ pub fn default_notifier() -> Box<dyn Notifier> {
     }
 }
 
+/// オーバーレイ表示に必要な OS 固有プラグインを登録する。
+pub fn init_overlay_plugin(builder: tauri::Builder<tauri::Wry>) -> tauri::Builder<tauri::Wry> {
+    #[cfg(target_os = "macos")]
+    {
+        macos::init_overlay_plugin(builder)
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        builder
+    }
+}
+
 /// 全画面アプリの上でもポップアップを表示できるよう OS 固有ウィンドウ属性を設定する。
 /// `window` には Tauri の `WebviewWindow` を渡す（`#[cfg(target_os = ...)]` をアダプタ層に閉じるため）。
 pub fn configure_fullscreen_overlay(window: &tauri::WebviewWindow) {
     #[cfg(target_os = "macos")]
     {
-        if let Ok(ns_window_ptr) = window.ns_window() {
-            macos::configure_fullscreen_overlay_nswindow(ns_window_ptr);
-        }
+        macos::configure_fullscreen_overlay_window(window);
     }
     #[cfg(not(target_os = "macos"))]
     {
@@ -82,16 +92,43 @@ pub fn configure_fullscreen_overlay(window: &tauri::WebviewWindow) {
 }
 
 /// 全画面アプリ上の現在 Space を切り替えずにポップアップを前面表示してフォーカスを当てる。
-pub fn show_fullscreen_overlay(window: &tauri::WebviewWindow) {
+pub fn show_fullscreen_overlay(app: &tauri::AppHandle, window: &tauri::WebviewWindow) {
     #[cfg(target_os = "macos")]
     {
-        if let Ok(ns_window_ptr) = window.ns_window() {
-            macos::show_fullscreen_overlay_nswindow(ns_window_ptr);
-            return;
-        }
+        macos::show_fullscreen_overlay_window(app, window);
     }
-    let _ = window.show();
-    let _ = window.set_focus();
+    #[cfg(not(target_os = "macos"))]
+    {
+        let _ = app;
+        let _ = window.show();
+        let _ = window.set_focus();
+    }
+}
+
+/// オーバーレイウィンドウを非表示にする。
+pub fn hide_fullscreen_overlay(app: &tauri::AppHandle, window: &tauri::WebviewWindow) {
+    #[cfg(target_os = "macos")]
+    {
+        macos::hide_fullscreen_overlay_window(app, window);
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        let _ = app;
+        let _ = window.hide();
+    }
+}
+
+/// オーバーレイウィンドウが表示中かどうかを返す。
+pub fn is_fullscreen_overlay_visible(app: &tauri::AppHandle, window: &tauri::WebviewWindow) -> bool {
+    #[cfg(target_os = "macos")]
+    {
+        macos::is_fullscreen_overlay_visible(app, window)
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        let _ = app;
+        window.is_visible().unwrap_or(false)
+    }
 }
 
 #[cfg(not(any(target_os = "macos", target_os = "linux")))]

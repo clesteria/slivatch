@@ -129,7 +129,7 @@ pub fn show_main_window(app: &AppHandle) {
                         cfg.window_height as f64,
                     ));
                     let _ = window.center();
-                    crate::adapter::show_fullscreen_overlay(&window);
+                    crate::adapter::show_fullscreen_overlay(&app_for_main, &window);
                 }
             }
         }
@@ -140,16 +140,19 @@ pub fn show_main_window(app: &AppHandle) {
 
 /// ポップアップウィンドウを非表示にする。
 pub fn hide_main_window(app: &AppHandle) {
-    if let Some(window) = app.get_webview_window("main") {
-        let _ = window.hide();
-    }
+    let app_for_main = app.clone();
+    let _ = app.run_on_main_thread(move || {
+        if let Some(window) = app_for_main.get_webview_window("main") {
+            crate::adapter::hide_fullscreen_overlay(&app_for_main, &window);
+        }
+    });
 }
 
 /// ポップアップウィンドウの表示/非表示を切り替える。
 pub fn toggle_main_window(app: &AppHandle) {
     let is_visible = app
         .get_webview_window("main")
-        .and_then(|w| w.is_visible().ok())
+        .map(|w| crate::adapter::is_fullscreen_overlay_visible(app, &w))
         .unwrap_or(false);
     if is_visible {
         hide_main_window(app);
