@@ -119,22 +119,23 @@ pub fn hide_popup(app: AppHandle) -> Result<(), String> {
 /// ポップアップウィンドウを表示し、サイズ設定を適用してフロントへリフレッシュ通知を送る。
 /// グローバルショートカット・トレイメニュー・将来の Wayland IPC から共通利用する。
 pub fn show_main_window(app: &AppHandle) {
-    if let Some(state) = app.try_state::<AppState>() {
-        if let Ok(cfg) = state.config.lock() {
-            if let Some(window) = app.get_webview_window("main") {
-                crate::adapter::configure_fullscreen_overlay(&window);
-                let _ = window.set_size(tauri::LogicalSize::new(
-                    cfg.window_width as f64,
-                    cfg.window_height as f64,
-                ));
-                let _ = window.center();
-                let _ = window.show();
-                let _ = window.set_focus();
+    let app_for_main = app.clone();
+    let _ = app.run_on_main_thread(move || {
+        if let Some(state) = app_for_main.try_state::<AppState>() {
+            if let Ok(cfg) = state.config.lock() {
+                if let Some(window) = app_for_main.get_webview_window("main") {
+                    let _ = window.set_size(tauri::LogicalSize::new(
+                        cfg.window_width as f64,
+                        cfg.window_height as f64,
+                    ));
+                    let _ = window.center();
+                    crate::adapter::show_fullscreen_overlay(&window);
+                }
             }
         }
-    }
-    use tauri::Emitter;
-    let _ = app.emit("popup-opened", ());
+        use tauri::Emitter;
+        let _ = app_for_main.emit("popup-opened", ());
+    });
 }
 
 /// ポップアップウィンドウを非表示にする。

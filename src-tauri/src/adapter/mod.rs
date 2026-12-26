@@ -68,15 +68,30 @@ pub fn default_notifier() -> Box<dyn Notifier> {
 /// 全画面アプリの上でもポップアップを表示できるよう OS 固有ウィンドウ属性を設定する。
 /// `window` には Tauri の `WebviewWindow` を渡す（`#[cfg(target_os = ...)]` をアダプタ層に閉じるため）。
 pub fn configure_fullscreen_overlay(window: &tauri::WebviewWindow) {
-    let _ = window.set_visible_on_all_workspaces(true);
-    let _ = window.set_always_on_top(true);
-
     #[cfg(target_os = "macos")]
     {
         if let Ok(ns_window_ptr) = window.ns_window() {
             macos::configure_fullscreen_overlay_nswindow(ns_window_ptr);
         }
     }
+    #[cfg(not(target_os = "macos"))]
+    {
+        let _ = window.set_visible_on_all_workspaces(true);
+        let _ = window.set_always_on_top(true);
+    }
+}
+
+/// 全画面アプリ上の現在 Space を切り替えずにポップアップを前面表示してフォーカスを当てる。
+pub fn show_fullscreen_overlay(window: &tauri::WebviewWindow) {
+    #[cfg(target_os = "macos")]
+    {
+        if let Ok(ns_window_ptr) = window.ns_window() {
+            macos::show_fullscreen_overlay_nswindow(ns_window_ptr);
+            return;
+        }
+    }
+    let _ = window.show();
+    let _ = window.set_focus();
 }
 
 #[cfg(not(any(target_os = "macos", target_os = "linux")))]

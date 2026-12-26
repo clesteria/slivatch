@@ -62,19 +62,34 @@ impl ClipboardBackend for MacosClipboardBackend {
 }
 
 /// macOS のネイティブフルスクリーン Space 上にもポップアップを表示できるようにする。
-/// `CanJoinAllSpaces` と `FullScreenAuxiliary` を付与し、ウィンドウレベルを前面化する。
+/// 既存の `MoveToActiveSpace` / `FullScreenPrimary` 等を残さず明示的に置き換える。
+/// `FullScreenAuxiliary` と `CanJoinAllSpaces` を付与し、メニューレベルの前面に配置する。
 pub fn configure_fullscreen_overlay_nswindow(ns_window_ptr: *mut c_void) {
     if ns_window_ptr.is_null() {
         return;
     }
     unsafe {
         let ns_window = &*(ns_window_ptr as *const NSWindow);
-        let behavior = ns_window.collectionBehavior()
-            | NSWindowCollectionBehavior::CanJoinAllSpaces
+        let behavior = NSWindowCollectionBehavior::CanJoinAllSpaces
             | NSWindowCollectionBehavior::FullScreenAuxiliary
-            | NSWindowCollectionBehavior::Stationary;
+            | NSWindowCollectionBehavior::Stationary
+            | NSWindowCollectionBehavior::IgnoresCycle;
         ns_window.setCollectionBehavior(behavior);
         ns_window.setLevel(NSPopUpMenuWindowLevel);
+        ns_window.setHidesOnDeactivate(false);
+    }
+}
+
+/// Space 切り替えを起こさずに現在アクティブな Space（フルスクリーン含む）上へ表示する。
+pub fn show_fullscreen_overlay_nswindow(ns_window_ptr: *mut c_void) {
+    if ns_window_ptr.is_null() {
+        return;
+    }
+    configure_fullscreen_overlay_nswindow(ns_window_ptr);
+    unsafe {
+        let ns_window = &*(ns_window_ptr as *const NSWindow);
+        ns_window.orderFrontRegardless();
+        ns_window.makeKeyAndOrderFront(None);
     }
 }
 
