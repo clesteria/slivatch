@@ -56,6 +56,27 @@ fn apply_shortcut(app: &AppHandle, previous: Option<&str>, next: &str) -> Result
     }
 }
 
+/// 設定エラー通知を送信すべきか判定し、直近の通知状態を更新する純粋関数。
+/// - 異常検知時の初回（またはエラー内容変化時）のみ `true` を返す。
+/// - 同一エラーが継続している間は `false` を返す。
+/// - 正常復帰（`None`）時は状態をクリアして `false` を返す。
+fn should_notify_config_error(last_notified: &mut Option<String>, next_error: Option<&str>) -> bool {
+    match next_error {
+        Some(msg) => {
+            if last_notified.as_deref() != Some(msg) {
+                *last_notified = Some(msg.to_string());
+                true
+            } else {
+                false
+            }
+        }
+        None => {
+            *last_notified = None;
+            false
+        }
+    }
+}
+
 /// エラー状態の遷移を反映し、トレイ表示と OS 通知（初回検知時 1 回のみ）を更新する。
 fn sync_config_error_state(app: &AppHandle, state: &AppState, next_error: Option<String>) {
     if let Ok(mut err_slot) = state.config_error.lock() {
@@ -64,21 +85,11 @@ fn sync_config_error_state(app: &AppHandle, state: &AppState, next_error: Option
     update_tray_state(app, next_error.as_deref());
 
     let should_notify = {
-        let mut last = state.last_notified_error.lock().unwrap_or_else(|e| e.into_inner());
-        match &next_error {
-            Some(msg) => {
-                if last.as_deref() != Some(msg.as_str()) {
-                    *last = Some(msg.clone());
-                    true
-                } else {
-                    false
-                }
-            }
-            None => {
-                *last = None;
-                false
-            }
-        }
+        let mut last = state
+            .last_notified_error
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
+        should_notify_config_error(&mut last, next_error.as_deref())
     };
 
     if should_notify {
@@ -138,10 +149,13 @@ fn spawn_config_watcher(app: AppHandle, paths: crate::core::paths::AppPaths) {
         let mut watcher: RecommendedWatcher = match Watcher::new(
             move |res: notify::Result<notify::Event>| {
                 if let Ok(event) = res {
+                    let target_name = config_file.file_name();
                     let is_relevant = matches!(
                         event.kind,
                         EventKind::Modify(_) | EventKind::Create(_) | EventKind::Remove(_)
-                    ) && event.paths.iter().any(|p| p == &config_file);
+                    ) && event.paths.iter().any(|p| {
+                        p == &config_file || (target_name.is_some() && p.file_name() == target_name)
+                    });
                     if is_relevant {
                         let _ = tx.send(Instant::now());
                     }
@@ -275,4 +289,25 @@ pub fn run() {
         })
         .run(tauri::generate_context!())
         .expect("Tauri アプリケーションの起動に失敗した");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::should_notify_config_error;
+
+    #[test]
+    fn notifies_once_per_error_and_resets_after_recovery() {
+        let mut last = None;
+
+        // 初回エラー検知は通知する
+        assert!(should_notify_config_error(&mut last, Some("poll_interval_ms = 0")));
+        // 同一エラー継続中は通知しない
+        assert!(!should_notify_config_error(&mut last, Some("poll_interval_ms = 0")));
+        // 別エラーへ変化した場合は通知する
+        assert!(should_notify_config_error(&mut last, Some("shortcut invalid")));
+        // 正常復帰時は通知せず状態をリセットする
+        assert!(!should_notify_config_error(&mut last, None));
+        // 復帰後に同じエラーが再発した場合は再度通知する
+        assert!(should_notify_config_error(&mut last, Some("shortcut invalid")));
+    }
 }
