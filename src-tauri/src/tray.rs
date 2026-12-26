@@ -57,8 +57,13 @@ pub fn setup_tray(app: &AppHandle, initial_error: Option<&str>) -> tauri::Result
     let menu = build_tray_menu(app, initial_error)?;
     let icon = load_tray_icon(initial_error.is_some())?;
 
-    TrayIconBuilder::with_id(TRAY_ID)
-        .icon(icon)
+    let mut builder = TrayIconBuilder::with_id(TRAY_ID);
+    builder = if initial_error.is_some() {
+        builder.icon(icon)
+    } else {
+        builder.icon_templated(icon)
+    };
+    builder
         .tooltip(if initial_error.is_some() {
             "クリップボード履歴（設定エラー）"
         } else {
@@ -81,7 +86,11 @@ pub fn update_tray_state(app: &AppHandle, error: Option<&str>) {
         let _ = tray.set_menu(Some(menu));
     }
     if let Ok(icon) = load_tray_icon(error.is_some()) {
-        let _ = tray.set_icon(Some(icon));
+        if error.is_some() {
+            let _ = tray.set_icon(Some(icon));
+        } else {
+            let _ = tray.set_icon_templated(Some(icon));
+        }
     }
     let tooltip = if error.is_some() {
         "クリップボード履歴（設定エラー）"
