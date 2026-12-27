@@ -42,7 +42,7 @@ OS標準のディレクトリAPI（`dirs::config_dir()` 等）はmacOSで `~/Lib
 ```toml
 # 履歴メニューを呼び出すグローバルショートカット
 # 修飾キー: CommandOrControl (または Cmd / Ctrl), Shift, Alt, Super
-shortcut = "CommandOrControl+Shift+V"
+shortcut = "CommandOrControl+Alt+Space"
 
 # クリップボード監視間隔（ミリ秒）
 poll_interval_ms = 300

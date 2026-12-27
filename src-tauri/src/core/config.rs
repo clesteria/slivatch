@@ -2,7 +2,7 @@ use serde::{Deserialize, Serialize};
 use std::fs;
 use std::path::Path;
 
-pub const DEFAULT_SHORTCUT: &str = "CommandOrControl+Shift+V";
+pub const DEFAULT_SHORTCUT: &str = "CommandOrControl+Alt+Space";
 pub const DEFAULT_POLL_INTERVAL_MS: u64 = 300;
 pub const DEFAULT_WINDOW_WIDTH: u32 = 600;
 pub const DEFAULT_WINDOW_HEIGHT: u32 = 400;
@@ -12,7 +12,7 @@ pub const DEFAULT_FONT_SIZE_PX: u32 = 14;
 /// 初回起動時に書き出すデフォルト `config.toml` テンプレート。
 pub const DEFAULT_CONFIG_TOML: &str = r#"# 履歴メニューを呼び出すグローバルショートカット
 # 修飾キー: CommandOrControl (または Cmd / Ctrl), Shift, Alt, Super
-shortcut = "CommandOrControl+Shift+V"
+shortcut = "CommandOrControl+Alt+Space"
 
 # クリップボード監視間隔（ミリ秒）
 poll_interval_ms = 300
