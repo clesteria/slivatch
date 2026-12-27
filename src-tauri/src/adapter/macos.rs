@@ -1,7 +1,6 @@
-use super::{ClipboardBackend, Notifier};
+use super::ClipboardBackend;
 use objc2_app_kit::{NSPasteboard, NSPasteboardTypeString, NSWorkspace};
 use objc2_foundation::NSString;
-use std::process::Command;
 use tauri::{AppHandle, WebviewWindow};
 use tauri_nspanel::{
     tauri_panel, CollectionBehavior, ManagerExt, PanelLevel, StyleMask, WebviewWindowExt,
@@ -126,23 +125,4 @@ pub fn is_fullscreen_overlay_visible(app: &AppHandle, window: &WebviewWindow) ->
         return panel.is_visible();
     }
     window.is_visible().unwrap_or(false)
-}
-
-/// macOS 向けの軽量通知アダプタ（`osascript` 経由）。
-/// スクリプト文字列へ直接埋め込まず `argv` 経由で渡すことでインジェクションを防ぐ。
-pub struct MacosNotifier;
-
-impl Notifier for MacosNotifier {
-    fn notify(&self, title: &str, body: &str) {
-        let script = r#"on run argv
-display notification (item 2 of argv) with title (item 1 of argv)
-end run"#;
-        let _ = Command::new("osascript")
-            .arg("-e")
-            .arg(script)
-            .arg("--")
-            .arg(title)
-            .arg(body)
-            .status();
-    }
 }

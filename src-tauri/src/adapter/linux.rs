@@ -1,4 +1,4 @@
-use super::{ClipboardBackend, Notifier};
+use super::ClipboardBackend;
 
 /// Linux 向けアダプタのプレースホルダ（Phase 4 で X11 / Wayland を実装する）。
 /// 共通の変更カウンタを持たない環境では `change_token()` が `None` を返し、監視ループのフォールバックを使用する。
@@ -24,11 +24,4 @@ impl ClipboardBackend for LinuxClipboardBackend {
     fn active_app_id(&self) -> Option<String> {
         None
     }
-}
-
-/// Linux 向け通知アダプタのプレースホルダ（Phase 4 で実装する）。
-pub struct LinuxNotifier;
-
-impl Notifier for LinuxNotifier {
-    fn notify(&self, _title: &str, _body: &str) {}
 }

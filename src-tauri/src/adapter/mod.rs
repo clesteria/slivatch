@@ -27,12 +27,6 @@ pub trait ClipboardBackend: Send + Sync {
     fn active_app_id(&self) -> Option<String>;
 }
 
-/// OS デスクトップ通知の抽象境界。
-pub trait Notifier: Send + Sync {
-    /// タイトルと本文を通知する。通知失敗時もアプリ本体は継続する。
-    fn notify(&self, title: &str, body: &str);
-}
-
 /// 現在の OS 向け既定のクリップボードバックエンドを生成する。
 pub fn default_clipboard_backend() -> Box<dyn ClipboardBackend> {
     #[cfg(target_os = "macos")]
@@ -46,22 +40,6 @@ pub fn default_clipboard_backend() -> Box<dyn ClipboardBackend> {
     #[cfg(not(any(target_os = "macos", target_os = "linux")))]
     {
         Box::new(UnsupportedClipboardBackend)
-    }
-}
-
-/// 現在の OS 向け既定の通知アダプタを生成する。
-pub fn default_notifier() -> Box<dyn Notifier> {
-    #[cfg(target_os = "macos")]
-    {
-        Box::new(macos::MacosNotifier)
-    }
-    #[cfg(target_os = "linux")]
-    {
-        Box::new(linux::LinuxNotifier)
-    }
-    #[cfg(not(any(target_os = "macos", target_os = "linux")))]
-    {
-        Box::new(NoopNotifier)
     }
 }
 
@@ -155,12 +133,4 @@ impl ClipboardBackend for UnsupportedClipboardBackend {
     fn active_app_id(&self) -> Option<String> {
         None
     }
-}
-
-#[cfg(not(any(target_os = "macos", target_os = "linux")))]
-struct NoopNotifier;
-
-#[cfg(not(any(target_os = "macos", target_os = "linux")))]
-impl Notifier for NoopNotifier {
-    fn notify(&self, _title: &str, _body: &str) {}
 }

@@ -1,4 +1,4 @@
-use crate::adapter::{ClipboardBackend, Notifier};
+use crate::adapter::ClipboardBackend;
 use crate::core::config::Config;
 use crate::core::paths::AppPaths;
 use crate::core::store::{HistoryEntry, HistoryStore, DEFAULT_LIST_LIMIT, MAX_LIST_LIMIT};
@@ -14,11 +14,9 @@ pub struct AppState {
     pub paths: AppPaths,
     pub config: Arc<Mutex<Config>>,
     pub config_error: Arc<Mutex<Option<String>>>,
-    pub last_notified_error: Arc<Mutex<Option<String>>>,
     pub store: Arc<Mutex<HistoryStore>>,
     pub clipboard: Arc<dyn ClipboardBackend>,
     pub poll_state: Arc<Mutex<PollState>>,
-    pub notifier: Arc<dyn Notifier>,
 }
 
 /// フロントエンドへ返す最小 UI 設定。

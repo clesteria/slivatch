@@ -5,7 +5,7 @@ pub mod core;
 pub mod tray;
 pub mod watcher;
 
-use crate::adapter::{default_clipboard_backend, default_notifier};
+use crate::adapter::default_clipboard_backend;
 use crate::commands::{
     delete_history_entry, get_ui_config, hide_main_window, hide_popup, list_history,
     select_and_copy_entry, show_main_window, toggle_main_window, toggle_pin_entry, AppState,
@@ -56,47 +56,12 @@ fn apply_shortcut(app: &AppHandle, previous: Option<&str>, next: &str) -> Result
     }
 }
 
-/// 設定エラー通知を送信すべきか判定し、直近の通知状態を更新する純粋関数。
-/// - 異常検知時の初回（またはエラー内容変化時）のみ `true` を返す。
-/// - 同一エラーが継続している間は `false` を返す。
-/// - 正常復帰（`None`）時は状態をクリアして `false` を返す。
-fn should_notify_config_error(last_notified: &mut Option<String>, next_error: Option<&str>) -> bool {
-    match next_error {
-        Some(msg) => {
-            if last_notified.as_deref() != Some(msg) {
-                *last_notified = Some(msg.to_string());
-                true
-            } else {
-                false
-            }
-        }
-        None => {
-            *last_notified = None;
-            false
-        }
-    }
-}
-
-/// エラー状態の遷移を反映し、トレイ表示と OS 通知（初回検知時 1 回のみ）を更新する。
+/// エラー状態の遷移を反映し、トレイ表示を更新する。
 fn sync_config_error_state(app: &AppHandle, state: &AppState, next_error: Option<String>) {
     if let Ok(mut err_slot) = state.config_error.lock() {
         *err_slot = next_error.clone();
     }
     update_tray_state(app, next_error.as_deref());
-
-    let should_notify = {
-        let mut last = state
-            .last_notified_error
-            .lock()
-            .unwrap_or_else(|e| e.into_inner());
-        should_notify_config_error(&mut last, next_error.as_deref())
-    };
-
-    if should_notify {
-        if let Some(msg) = next_error {
-            state.notifier.notify("クリップボード履歴: 設定エラー", &msg);
-        }
-    }
 }
 
 /// `config.toml` を再読み込みし、設定・ショートカット・トレイ状態・UI へ反映する。
@@ -223,17 +188,14 @@ pub fn run() {
     let store = HistoryStore::open(&paths.db_file).expect("SQLite データベースの初期化に失敗した");
     let clipboard: Arc<dyn crate::adapter::ClipboardBackend> =
         Arc::from(default_clipboard_backend());
-    let notifier: Arc<dyn crate::adapter::Notifier> = Arc::from(default_notifier());
 
     let app_state = AppState {
         paths: paths.clone(),
         config: Arc::new(Mutex::new(initial_load.config)),
         config_error: Arc::new(Mutex::new(initial_error.clone())),
-        last_notified_error: Arc::new(Mutex::new(None)),
         store: Arc::new(Mutex::new(store)),
         clipboard,
         poll_state: Arc::new(Mutex::new(PollState::default())),
-        notifier,
     };
 
     let builder = tauri::Builder::default();
@@ -289,25 +251,4 @@ pub fn run() {
         })
         .run(tauri::generate_context!())
         .expect("Tauri アプリケーションの起動に失敗した");
-}
-
-#[cfg(test)]
-mod tests {
-    use super::should_notify_config_error;
-
-    #[test]
-    fn notifies_once_per_error_and_resets_after_recovery() {
-        let mut last = None;
-
-        // 初回エラー検知は通知する
-        assert!(should_notify_config_error(&mut last, Some("poll_interval_ms = 0")));
-        // 同一エラー継続中は通知しない
-        assert!(!should_notify_config_error(&mut last, Some("poll_interval_ms = 0")));
-        // 別エラーへ変化した場合は通知する
-        assert!(should_notify_config_error(&mut last, Some("shortcut invalid")));
-        // 正常復帰時は通知せず状態をリセットする
-        assert!(!should_notify_config_error(&mut last, None));
-        // 復帰後に同じエラーが再発した場合は再度通知する
-        assert!(should_notify_config_error(&mut last, Some("shortcut invalid")));
-    }
 }
