@@ -22,7 +22,8 @@ pub fn build_tray_menu(app: &AppHandle, error: Option<&str>) -> tauri::Result<Me
 
     if let Some(err_msg) = error {
         let summary = format!("⚠ 設定エラー: {}", truncate_error(err_msg, 60));
-        let err_item = MenuItem::with_id(app, MENU_ERROR_SUMMARY, summary, false, None::<&str>)?;
+        // macOS ダークテーマで disabled (灰色) にすると背景に溶け込むため有効状態で表示し、クリックは無視する
+        let err_item = MenuItem::with_id(app, MENU_ERROR_SUMMARY, summary, true, None::<&str>)?;
         let sep = PredefinedMenuItem::separator(app)?;
         builder = builder.item(&err_item).item(&sep);
     }
